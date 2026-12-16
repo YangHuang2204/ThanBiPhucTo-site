@@ -13,6 +13,7 @@
 <link rel="preload" href="font/grenze.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/scene/hero_duong_gian.webp" as="image">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = 'js'</script>
 </head>
 <body>
 <a class="skip" href="#tai">Tới phần tải game</a>
@@ -20,17 +21,22 @@
   <a class="bar-name" href="#top">Thần Bí Phục Tô</a>
   <nav aria-label="Các phần">
     <a href="#cot-truyen">Cốt truyện</a>
+    <a href="#chuong">36 chương</a>
     <a href="#nhan-vat">Nhân vật</a>
+    <a href="#doi-hinh">Đội hình</a>
+    <a href="#le-quy">Lệ quỷ</a>
     <a href="#chien-dau">Chiến đấu</a>
+    <a href="#pho">Đại Xương</a>
     <a href="#hau-truong">Hậu trường</a>
   </nav>
   <a class="bar-get" href="#tai">Tải game</a>
 </header>
 
 <main id="top">
-<section class="hero">
+<section class="hero" data-p>
   <img class="hero-art" src="img/scene/hero_duong_gian.webp" width="1672" height="940" fetchpriority="high"
        alt="Dương Gian đứng trước mặt trăng, sau lưng là dòng mực đỏ đen đầy những con mắt">
+  <div class="air" data-drift="embers" data-count="14" aria-hidden="true"><i class="fog"></i><i class="fog"></i></div>
   <div class="plate">
     <h1><img src="img/logo.webp" width="1000" height="375" alt="Thần Bí Phục Tô. Lệ quỷ phục tô, nhân gian như ngục."></h1>
     <div class="pitch">
@@ -45,17 +51,48 @@
   </div>
 </section>
 
-<section class="rule" id="cot-truyen">
-  <h2>Chỉ quỷ mới đối phó được quỷ.</h2>
+<section class="rule" id="cot-truyen" data-p>
+  <h2 id="law">Chỉ quỷ mới đối phó được quỷ.</h2>
   <p>Súng đạn vô dụng. Người chống lại được là Ngự Quỷ Giả: họ giam lệ quỷ trong cơ thể rồi mượn sức của nó. Mỗi lần mượn, con quỷ lại tỉnh thêm một chút.</p>
 </section>
 
+<section class="reel" data-reel style="--n:5" aria-labelledby="night">
+  <h2 id="night" class="lead">Đêm ở Thất Trung</h2>
+  <ol>
+    <li><img src="img/night/1.webp" width="1672" height="940" loading="lazy" alt="Chu Chính đứng trước bảng đen trong lớp học">
+      <p>Một người lạ bước vào lớp. Chu Chính cầm phấn, viết lên bảng những điều phải nhớ về quỷ.</p></li>
+    <li><img src="img/night/2.webp" width="1672" height="940" loading="lazy" alt="Chu Chính quỵ xuống hành lang, một bàn tay trẻ con dài ngoẵng vươn ra">
+      <p>Con quỷ trong bụng ông tỉnh trước. Nó xé đường chui ra.</p></li>
+    <li><img src="img/night/3.webp" width="1672" height="940" loading="lazy" alt="Cây xương trắng mọc giữa sân trường, một học sinh đứng nhìn">
+      <p>Giữa sân trường mọc lên một cái cây. Cành của nó là xương.</p></li>
+    <li><img src="img/night/4.webp" width="1672" height="940" loading="lazy" alt="Cận cảnh con mắt đỏ mở ra trên mặt Dương Gian">
+      <p>Dương Gian mở Quỷ Nhãn. Từ lúc đó, cậu cũng mang một con quỷ.</p></li>
+    <li><img src="img/night/5.webp" width="1672" height="940" loading="lazy" alt="Dương Gian dẫn nhóm học sinh chạy ra khỏi cổng trường">
+      <p>5 giờ 31 phút sáng, tám người ra được khỏi cổng. Thứ gõ cửa vẫn ở lại bên trong.</p></li>
+  </ol>
+</section>
+
+<section class="laws" data-p>
+  <div>
+    <h2>Điều Tổng Bộ dạy ngày đầu</h2>
+    <ul>
+      <li><strong>Quỷ không thể bị giết.</strong> Chỉ giam lại hoặc áp chế được.</li>
+      <li><strong>Con quỷ nào cũng giết người theo quy luật.</strong> Nhìn ra quy luật trước khi tới lượt mình là đường sống duy nhất.</li>
+      <li><strong>Vàng cách ly được linh dị.</strong> Hộp vàng dùng để niêm phong.</li>
+      <li><strong>Mượn sức quỷ là vay.</strong> Không dùng tới, nó vẫn lớn dần trong người.</li>
+    </ul>
+  </div>
+  <dl class="grades" aria-label="Cấp độ sự kiện linh dị">
+    <div><dt>C</dt><dd>dưới một trăm người gặp nạn</dd></div>
+    <div><dt>B</dt><dd>dưới mười nghìn người</dd></div>
+    <div><dt>A</dt><dd>đủ xóa sổ một thành phố</dd></div>
+    <div><dt>S</dt><dd>nhiều thành phố, có khi cả quốc gia</dd></div>
+  </dl>
+</section>
+
 <section class="places inked" aria-label="Những nơi trong truyện">
-  <div class="place-art">
-    <img src="img/scene/scene_that_trung.webp" width="1672" height="940" alt="Hành lang trường học ban đêm, cánh cửa đỏ mở hé có dấu tay" class="on">
-    <img src="img/scene/scene_buu_dien.webp" width="1672" height="940" alt="Tòa bưu điện thời Dân Quốc đè lên khu nhà xây dở" loading="lazy">
-    <img src="img/scene/scene_co_trach.webp" width="1672" height="940" alt="Cổ trạch treo vải tang, quan tài gỗ đỏ giữa nhà" loading="lazy">
-    <img src="img/scene/scene_quy_ho.webp" width="1672" height="940" alt="Mặt hồ đêm, những bàn tay và khuôn mặt chìm dưới nước" loading="lazy">
+  <div class="place-art soak" id="place-art">
+    <img src="img/scene/scene_that_trung.webp" width="1672" height="940" loading="lazy" alt="Hành lang trường học ban đêm, cánh cửa đỏ mở hé có dấu tay">
   </div>
   <div class="place-text">
     <h3>Mỗi nơi giết người theo một quy luật</h3>
@@ -69,28 +106,88 @@
   </div>
 </section>
 
-<section class="chapters">
-  <details>
-    <summary>36 chương, 365 ải, theo đúng các phần của nguyên tác</summary>
-    <ol id="chapters"></ol>
-  </details>
+<div class="head" id="chuong">
+  <h2>36 chương, 365 ải</h2>
+  <p>Cốt truyện đi theo đúng các phần của nguyên tác, từ Thất Trung tới sáu mươi năm sau. Chọn một chương để mở bản đồ của nó.</p>
+</div>
+<section class="atlas inked" aria-label="Bản đồ các chương">
+  <div class="atlas-map soak" id="atlas-map"></div>
+  <ol class="atlas-list" id="chapters"></ol>
+  <div class="atlas-now" aria-live="polite">
+    <h3 id="a-name"></h3>
+    <p id="a-text"></p>
+    <p id="a-meta" class="fine"></p>
+  </div>
 </section>
 
 <section class="cast" id="nhan-vat">
-  <div class="cast-art">
-    <img id="c-portrait" src="img/hero/duong_gian.webp" width="512" height="512" alt="">
-    <div id="c-idle" class="sprite" role="img"></div>
-  </div>
+  <div class="cast-art soak" id="c-art">  </div>
   <div class="cast-info">
     <h2>Họ sống nhờ con quỷ trong người</h2>
     <div class="cast-now" aria-live="polite">
       <p class="cast-name"><span id="c-name">Dương Gian</span> <b id="c-rarity">SSR</b></p>
       <p id="c-role"></p>
-      <dl id="c-skills"></dl>
     </div>
     <div id="roster"></div>
     <p class="fine">20 nhân vật. Dương Gian thức tỉnh thành Dương Tiễn, dạng thứ 21.</p>
   </div>
+</section>
+<section class="theatre inked" aria-label="Xem chiêu thức">
+  <div class="field" id="theatre"><div class="arena"><img src="img/arena/school.webp" width="1920" height="864" loading="lazy" alt=""></div><p class="shout" aria-hidden="true"></p></div>
+  <div class="moves" id="moves"></div>
+</section>
+
+<section class="reel wake" data-reel style="--n:2" aria-labelledby="wake">
+  <h2 id="wake" class="lead">Một người, hai cái tên</h2>
+  <ol>
+    <li><img src="img/scene/hero_duong_gian.webp" width="1672" height="940" loading="lazy" alt="Dương Gian đứng trước trăng, sau lưng là dòng mực đỏ đen đầy mắt">
+      <p><b class="SSR">SSR</b> Dương Gian, học sinh Thất Trung, người mang Quỷ Nhãn.</p></li>
+    <li><img src="img/scene/hero_duong_tien.webp" width="1672" height="940" loading="lazy" alt="Dương Tiễn sau khi thức tỉnh">
+      <p><b class="UR">UR</b> Dương Tiễn. Đủ 10 sao, cậu thức tỉnh trước bức tượng vàng giữa phố.</p></li>
+  </ol>
+</section>
+
+<div class="head" id="doi-hinh">
+  <h2>Xếp sáu người, rồi buông tay</h2>
+  <p>Hàng trước gặp địch đầu tiên, hàng sau có thêm chút thời gian. Chọn một ô trên sân, chọn một người, rồi cho họ ra đòn thử.</p>
+</div>
+<section class="team inked" aria-label="Xếp đội hình">
+  <div class="scroll"><div class="field" id="team"><div class="arena soak" id="team-arena"></div></div></div>
+  <div class="team-tools">
+    <div id="stages" role="group" aria-label="Chọn sân đấu"></div>
+    <button type="button" id="shuffle">Xáo đội hình</button>
+    <button type="button" class="btn" id="clash">Ra đòn thử</button>
+  </div>
+  <p id="team-text" aria-live="polite"></p>
+  <div class="row" id="bench"></div>
+</section>
+
+<section class="ghosts inked" id="le-quy">
+  <div class="field" id="lair" aria-hidden="true"><div class="arena"><img src="img/arena/temple.webp" width="1920" height="864" loading="lazy" alt=""></div><i class="fog"></i><i class="fog"></i></div>
+  <div class="ghost-text">
+    <h2>Thứ đang chờ bên kia sân</h2>
+    <div aria-live="polite">
+      <h3 id="g-name"></h3>
+      <p id="g-text"></p>
+    </div>
+    <div id="g-moves" class="g-moves"></div>
+  </div>
+  <div class="parade" id="parade" role="group" aria-label="Chọn kẻ địch"></div>
+</section>
+
+<section class="relics" data-seen>
+  <div class="relic-head">
+    <h2>Đồ vật cũng mang lời nguyền</h2>
+    <p>Di vật trong game lấy từ những món đồ linh dị của nguyên tác. Mỗi bộ bốn món, đeo đủ bộ thì lời nguyền nghiêng về phía bạn.</p>
+  </div>
+  <ul>
+    <li><img src="img/relic/0.webp" width="256" height="256" loading="lazy" alt=""><h3>Sài Đao</h3><p>Đánh đau hơn vào kẻ sắp gục.</p></li>
+    <li><img src="img/relic/1.webp" width="256" height="256" loading="lazy" alt=""><h3>Búp Bê Thế Mạng</h3><p>Dựng khiên khi người đeo nguy cấp.</p></li>
+    <li><img src="img/relic/2.webp" width="256" height="256" loading="lazy" alt=""><h3>Quỷ Nến Đỏ</h3><p>Nến còn cháy, sát thương nhận vào còn giảm.</p></li>
+    <li><img src="img/relic/3.webp" width="256" height="256" loading="lazy" alt=""><h3>Quỷ Nến Trắng</h3><p>Kéo kẻ địch về phía người cầm nến.</p></li>
+    <li><img src="img/relic/4.webp" width="256" height="256" loading="lazy" alt=""><h3>Đinh Quan Tài</h3><p>Đóng xuống là áp chế được mục tiêu.</p></li>
+    <li><img src="img/relic/5.webp" width="256" height="256" loading="lazy" alt=""><h3>Hộp Vàng</h3><p>Cô lập thứ bị nhốt bên trong.</p></li>
+  </ul>
 </section>
 
 <section class="fight inked" id="chien-dau">
@@ -111,8 +208,25 @@
   </dl>
 </section>
 
+<div class="head" id="pho">
+  <h2>Phố Đại Xương lúc nửa đêm</h2>
+  <p>Sảnh chính của game là một con phố. Kéo ngang để đi hết, bấm vào từng nơi để biết nó mở ra điều gì.</p>
+</div>
+<section class="street" aria-label="Phố Đại Xương">
+  <div class="street-view" id="street" tabindex="0" role="group" aria-label="Con phố, cuộn ngang"><div class="street-in"></div></div>
+  <p id="street-text" aria-live="polite"><strong>Phiêu Lưu</strong> Trạm Xe Buýt Linh Dị cuối phố. Lên xe để vào cốt truyện.</p>
+</section>
+
 <section class="making" id="hau-truong">
   <h2>Tranh 2D trên sân khấu 3D</h2>
+  <div class="stack" data-p role="img" aria-label="Một cảnh trận đấu tách thành bốn lớp: phông tranh, sương, thẻ nhân vật, hiệu ứng mực">
+    <div class="stack-in">
+      <div class="layer"><b>Phông tranh</b></div>
+      <div class="layer"><b>Sương và bụi</b></div>
+      <div class="layer" id="cards"><b>Thẻ nhân vật</b></div>
+      <div class="layer" id="inks"><b>Hiệu ứng mực</b></div>
+    </div>
+  </div>
   <div class="film" tabindex="0" role="group" aria-label="18 khung hình Dương Gian chạy, cuộn ngang để xem hết"><div class="film-strip"></div></div>
   <div class="making-text">
     <p><strong>Vẽ từng khung.</strong> Mỗi động tác của nhân vật có ít nhất 18 khung hình. Dải phía trên là trọn một vòng chạy của Dương Gian, lấy thẳng từ game.</p>
@@ -122,7 +236,20 @@
   </div>
 </section>
 
+<section class="faq" id="hoi-dap">
+  <h2>Trước khi tải</h2>
+  <div>
+    <details open><summary>Vì sao máy cảnh báo khi cài?</summary><p>Game không nằm trên Google Play nên Android coi đây là ứng dụng từ nguồn lạ. Bật quyền cài từ trình duyệt bạn dùng để tải, cài xong có thể tắt lại.</p></details>
+    <details><summary>Chưa đọc truyện có chơi được không?</summary><p>Được. Game bắt đầu đúng chỗ nguyên tác bắt đầu, từ đêm ở Thất Trung.</p></details>
+    <details><summary>Trận đấu tự chạy thì người chơi làm gì?</summary><p>Chọn người, xếp hàng, đeo di vật, và giữ chiêu cuối lại cho đúng lúc khi đánh cốt truyện.</p></details>
+    <details><summary>Có bản iPhone không?</summary><p>Chưa có. Hiện chỉ có file APK cho Android 8.0 trở lên, máy 64 bit.</p></details>
+    <details><summary>Bản này hoàn thiện tới đâu?</summary><p>Đây là bản thử nghiệm. Toàn bộ 36 chương đã có trong game, còn chỉ số cân bằng vẫn sẽ thay đổi.</p></details>
+    <details><summary>Làm sao biết file tải về còn nguyên vẹn?</summary><p>So mã SHA-256 của file với mã này:</p><code>051f60dbc4f40f09e1f144c2b9f51006f662ea687eaeb18c9bf21bf64db4f535</code></details>
+  </div>
+</section>
+
 <section class="get" id="tai">
+  <div class="air" data-drift="embers" data-count="18" aria-hidden="true"></div>
   <div class="sheet">
     <figure class="qr">
       <img src="img/qr.svg" width="280" height="280" alt="Mã QR mở trang tải game trên điện thoại" loading="lazy">
@@ -146,6 +273,7 @@
   <p>Dự án học tập phi thương mại, chuyển thể tiểu thuyết <span lang="zh">神秘复苏</span> của <span lang="zh">佛前献花</span> (Phật Tiền Hiến Hoa). Bản quyền nguyên tác thuộc về tác giả.</p>
 </footer>
 <script src="data.js"></script>
+<script src="copy.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

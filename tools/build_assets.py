@@ -1,23 +1,37 @@
 """Rebuild img/, font/, video/ and data.js from the game repo.
 
-Usage: python tools/build_assets.py <game repo> <folder with AlegreyaSans ttf> [scenes|cast|fonts|video ...]
+Usage: python tools/build_assets.py <game repo> <folder with AlegreyaSans ttf> [scenes|world|cast|fonts|video ...]
 Needs Pillow, fonttools, brotli and ffmpeg on PATH.
 """
 import csv, json, re, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter
 
 GAME, FONTS = Path(sys.argv[1]), Path(sys.argv[2])
 SITE = Path(__file__).resolve().parent.parent
 UI = GAME / "SourceArt/UI"
-CELL = 320          # idle strip cell, shown at 280 px
+CELL, ACTION = 320, 256   # strip cells: idle clips, skill clips
 FRAMES = 18
+# skill slot -> clip folder, and the ink flipbook that belongs to the skill when it is not named <prefix>_<Slot>
+CLIP = {"basic": "attack", "ability1": "ability1", "ability2": "ability2", "ultimate": "ultimate"}
+VFX = {
+    "DG": ("Slash", "Shade", "BigSlash", "QuiVuc"), "DT": ("Impact", "Shade", "Sweep", "Stasis"),
+    "DC": ("Attack", "Ability1", "Ability2", "Ult_ShadowDouble"), "LTH": ("Basic_Soil", "A1_SoilSurge", "A2_Burial", "Ult_DarkGraveyard"),
+    "TBH": ("Attack", "Ability1", "Ability2", "Ult_HerbCloud"), "MTD": ("TimeCrack", "Lockdown", "A2_Crack", "AgesRepeat"),
+    "PT": ("MudClaw", "A1_MudPool", None, "Ult_MudField"), "DTH": ("MaskWave", "A1_SoundRibbon", None, "Ult_TearFlood"),
+    "NL": ("UltHit", None, None, "BloodSpike"), "VTC": ("BuckshotBloom", None, None, "UltHit"), "CCH": ("InfantClaw", None, None, "BellyBurst"),
+    "QS": ("ColdStrike", "GhostSuppression"), "QD": ("PoisonClaw", "BlackMist"), "TVC": ("DauChanDen", "TuongVongHon"), "TN": ("ClawRake", "CorpseGrip"),
+    "HAQ": ("ShadowBlade", "TendonCut"), "KPQ": ("WailClaw", "FuneralDirge"), "QHN": ("HollowCall", "RollCall"), "NTQ": ("CorpseJet", "DrownPool"),
+    "HVTB": ("GoldenBullet", "GhostFireRound"), "NQGTS": ("GhostArmPunch", "ShockPush"), "THTC": ("BoneStaff", "BurialShroud"),
+}
+MAPS = {"school": "ch1", "village": "ch2", "hotel": "ch3", "hungry": "ch4", "bus": "ch5", "oldmansion": "ch6"}   # story.json location -> map_<x>.png
 
 
 def webp(im, out, q=82):
     out = SITE / out
     out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, "WEBP", quality=q, method=6)
+    im.save(out, "WEBP", quality=q, method=4)
 
 
 def scenes():
@@ -78,31 +92,129 @@ def portrait(hero):
     webp(Image.composite(im, Image.new("RGB", im.size, "white"), fade), f"img/hero/{hero}.webp", 80)
 
 
-def frames(hero, clip="idle"):
-    d = GAME / f"SourceArt/Characters/{hero}/{clip}"
+def frames(d):
     if (d / "sheet.png").exists():
         a = json.loads((d / "atlas.json").read_text("utf-8"))
         s = Image.open(d / "sheet.png").convert("RGBA")
         cw, ch = s.width // a["columns"], s.height // a["rows"]
         fs = [s.crop((i % a["columns"] * cw, i // a["columns"] * ch, (i % a["columns"] + 1) * cw, (i // a["columns"] + 1) * ch))
               for i in range(a["frameCount"])]
+        dur = a.get("duration") or len(fs) / a["fps"]
     else:
         fs = [Image.open(f).convert("RGBA") for f in sorted(d.glob("[0-9]*.png"))]
-    return [fs[round(i * len(fs) / FRAMES) % len(fs)] for i in range(FRAMES)]
+        dur = 1.5
+    return [fs[round(i * len(fs) / FRAMES) % len(fs)] for i in range(FRAMES)], dur
 
 
-def strip(hero, clip="idle"):
-    fs = frames(hero, clip)
-    box = fs[0].getbbox()
-    for f in fs:
-        b = f.getbbox()
-        box = (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+BASE = {(c["hero"], c["clip"]): c["baseline"] for c in json.loads((GAME / "Content/Data/clip_table.json").read_text("utf-8-sig"))["clips"]
+        if c.get("kind") == "model" and "baseline" in c}
+
+
+def strip(unit, clip="idle", cell=CELL, kind="Characters"):
+    """One row of 18 cropped frames. Returns [side, centre x, drop below the feet, seconds], the first three in units of 512 source pixels,
+    so the page can swap clips without the character jumping or changing size."""
+    fs, dur = frames(GAME / f"SourceArt/{kind}/{unit}/{clip}")
+    boxes = [f.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox() or (256, 256, 257, 257) for f in fs]
+    box = [f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max))]
     side = max(box[2] - box[0], box[3] - box[1])
     x = (box[0] + box[2] - side) // 2          # centred, feet on the bottom edge
-    out = Image.new("RGBA", (CELL * FRAMES, CELL))
+    out = Image.new("RGBA", (cell * FRAMES, cell))
     for i, f in enumerate(fs):
-        out.paste(f.crop((x, box[3] - side, x + side, box[3])).resize((CELL, CELL), Image.LANCZOS), (i * CELL, 0))
-    webp(out, f"img/{clip}/{hero}.webp", 78)
+        out.paste(f.crop((x, box[3] - side, x + side, box[3])).resize((cell, cell), Image.LANCZOS), (i * cell, 0))
+    webp(out, f"img/{clip}/{unit}.webp", 78 if cell == CELL else 72)
+    # wide canvases grow around the same centre; clip_table knows the pixel row of the feet
+    return [round(side / 512, 3), round((x + side / 2 - fs[0].width / 2) / 512, 3), round((box[3] - (BASE.get((unit, clip), 442) if kind == "Characters" else 442)) / 512, 3), round(dur, 2)]
+
+
+def flipbook(prefix, slot):
+    name = VFX.get(prefix, ("Attack", "Ability1", "Ability2", "Ultimate"))[list(CLIP).index(slot)]
+    im = Image.open(GAME / f"SourceArt/VFX/Textures/T_VFX_{prefix}_{name}_Ink.png").convert("RGBA")
+    assert im.width == im.height, name          # 4x4 sheets only
+    webp(im.resize((1024, 1024), Image.LANCZOS), f"img/vfx/{prefix}_{name}.webp", 72)
+    return f"{prefix}_{name}"
+
+
+GHOSTS = ("quy_sai", "quy_doi", "trang_vien_chu", "hac_anh_quy", "khoc_phan_quy", "nich_thi_quy", "quy_ham_nhan", "thi_no",
+          "ngu_quy_gia_tap_su", "ho_ve_tong_bo", "thu_ha_tieu_cuong")
+
+
+def ghost(e):
+    d = json.loads((GAME / f"Content/Data/Defs/enemy/{e}.json").read_text("utf-8-sig"))
+    k = d["kit"]["skills"]
+    return {"id": e, "name": d["kit"]["name"], "rarity": d["kit"]["rarity"], "range": d["kit"]["range"],
+            "skills": [[k[s]["name"], "", s if s != "basic" else "attack", flipbook(d["vfxPrefix"], s), int(k[s]["tag"] != "shield")] for s in ("basic", "ability1")],
+            "clips": {c: strip(e, c, ACTION if c != "idle" else CELL, "Enemies") for c in ("idle", "attack", "ability1", "hit")}}
+
+
+def world():
+    adv, stage, street = UI / "Adventure", GAME / "SourceArt/Stages", UI / "Lobby/street"
+    for f in sorted(adv.glob("map_*.png")):
+        if f.stem != "map_frame":
+            webp(Image.open(f).convert("RGB").resize((1200, 800), Image.LANCZOS), f"img/map/{f.stem[4:]}.webp", 74)
+    for i, f in enumerate(sorted((UI / "Story/scenes").glob("arc01_s*.png")), 1):
+        webp(Image.open(f).convert("RGB"), f"img/night/{i}.webp", 80)
+    webp(Image.open(UI / "Loading/hero_duong_tien/hero_duong_tien.png").convert("RGB"), "img/scene/hero_duong_tien.webp", 84)
+    for out, f in {"school": "arena_ch1_school_2400x1080", "village": "arena_ch2_village_2400x1080", "temple": "arena_pvp_temple_2400x1080"}.items():
+        webp(Image.open(stage / f"{f}.png").convert("RGB").resize((1920, 864), Image.LANCZOS), f"img/arena/{out}.webp", 78)
+    layout = json.loads((street / "street_layout.json").read_text("utf-8"))
+    webp(Image.open(street / "street_bg.png").convert("RGB"), "img/street/bg.webp", 78)
+    webp(Image.open(street / "street_clouds.png").convert("RGBA").resize((1620, 540), Image.LANCZOS), "img/street/clouds.webp", 70)
+    for side in "lr":
+        im = Image.open(street / f"fg_branch_{side}.png").convert("RGBA")
+        webp(im.resize((im.width // 2, im.height // 2), Image.LANCZOS), f"img/street/branch_{side}.webp", 78)
+    zones = {}
+    for z in next(v for v in layout.values() if isinstance(v, list) and isinstance(v[0], dict)):
+        webp(Image.open(street / f"{z['tex']}.png").convert("RGBA"), f"img/street/{z['zone']}.webp", 86)
+        zones[z["zone"]] = z["rect"]
+    sheet = Image.open(UI / "Relic/icons/relic_icons.png").convert("RGB")
+    for i in range(6):                          # magenta key: alpha from how far green sits under red and blue
+        im = sheet.crop((i % 3 * 512, i // 3 * 512, (i % 3 + 1) * 512, (i // 3 + 1) * 512)).resize((256, 256), Image.LANCZOS)
+        r, g, b = im.split()
+        key = ImageChops.subtract(ImageChops.darker(r, b), g)
+        cap = ImageChops.add(g, Image.new("L", g.size, 34))
+        im = Image.merge("RGBA", (ImageChops.darker(r, ImageChops.lighter(cap, ImageChops.subtract(r, b))), g, ImageChops.darker(b, cap), key.point(lambda v: 255 - min(255, max(0, v - 40) * 2))))
+        webp(im, f"img/relic/{i}.webp", 84)
+    for name, w in (("fog", 1024), ("embers", 384), ("ash", 384)):
+        im = Image.open(stage / f"props/{name}.png").convert("RGBA")
+        webp(im.resize((w, round(w * im.height / im.width)), Image.LANCZOS), f"img/prop/{name}.webp", 78)
+    webp(Image.open(stage / "unit_shadow.png").convert("RGBA").resize((256, 128), Image.LANCZOS), "img/prop/shadow.webp", 70)
+    webp(Image.open(stage / "oldhouse/scene.png").convert("RGB"), "img/arena/oldhouse.webp", 78)
+    bleed()
+    (SITE / "img/street/zones.json").write_text(json.dumps(zones), "utf-8")
+
+
+def bleed():
+    """24-frame alpha mask of ink soaking outwards from the middle. The grain is the game's own glow brush and fog."""
+    W, H, N = 320, 180, 24
+    glow = Image.open(GAME / "SourceArt/Stages/props/glow.png").convert("RGBA").getchannel("A").resize((W * 5 // 4, H * 2), Image.LANCZOS)
+    fog = Image.open(GAME / "SourceArt/Stages/props/fog.png").convert("RGBA").getchannel("A").crop((0, 60, 1024, 400)).resize((W, H), Image.LANCZOS)
+    g, f = glow.load(), fog.load()
+    order = sorted(((((x / W - .5) ** 2 * 1.5 + (y / H - .5) ** 2) ** .5
+                     - g[x + W // 8, y + H // 2] / 255 * .22 - f[x, y] / 255 * .3 + f[(x * 3 + 70) % W, (y * 3 + 40) % H] / 255 * .16), x, y)
+                   for x in range(W) for y in range(H))
+    rank = Image.new("F", (W, H))
+    for i, (_, x, y) in enumerate(order):
+        rank.putpixel((x, y), i / (W * H))
+    r = rank.load()
+    out = Image.new("L", (W * N, H))
+    for n in range(N):
+        t = n / (N - 1) * 1.12
+        cell = Image.new("L", (W, H))
+        cell.putdata([max(0, min(255, round((t - r[x, y]) / .08 * 255))) for y in range(H) for x in range(W)])
+        out.paste(cell.filter(ImageFilter.GaussianBlur(.7)) if 0 < n < N - 1 else Image.new("L", (W, H), 255 if n else 0), (n * W, 0))
+    im = Image.new("RGBA", out.size, "black")
+    im.putalpha(out)
+    webp(im, "img/bleed.webp", 60)
+
+
+def hero(item):
+    hid, h = item
+    prefix = json.loads((GAME / f"Content/Data/Defs/hero/{hid}.json").read_text("utf-8-sig"))["vfxPrefix"]
+    portrait(hid)
+    slots = [s for s in CLIP if s in h["skills"]]
+    return {"id": hid, "name": h["name"], "rarity": h["rarity"], "role": h["role"].split(" / "), "range": h["range"],
+            "skills": [[h["skills"][s]["name"], h["skills"][s]["short"], CLIP[s], flipbook(prefix, s), int(h["skills"][s]["tag"] != "support")] for s in slots],
+            "clips": {"idle": strip(hid)} | {CLIP[s]: strip(hid, CLIP[s], ACTION) for s in slots}}
 
 
 def cast():
@@ -111,23 +223,23 @@ def cast():
     with open(GAME / "Content/UI/StringTables/ST_UiText.csv", encoding="utf-8-sig") as f:
         text = {r[0]: r[1] for r in csv.reader(f) if len(r) > 1}
     heroes = json.loads((GAME / "Content/Data/kit.json").read_text("utf-8-sig"))["heroes"]
-    out = []
-    for hid, h in heroes.items():
-        role = h["role"]
+    for h in heroes.values():
         for en, key in words:
-            role = role.replace(en, text[key])
-        out.append({"id": hid, "name": h["name"], "rarity": h["rarity"], "role": role.split(" / "),
-                    "skills": [[s["name"], s["short"]] for s in h["skills"].values()]})
-        portrait(hid)
-        strip(hid)
+            h["role"] = h["role"].replace(en, text[key])
+    with ProcessPoolExecutor(6) as pool:
+        out = list(pool.map(hero, heroes.items()))
+        ghosts = list(pool.map(ghost, GHOSTS))
     out.sort(key=lambda h: ("UR", "SSR", "SR", "R").index(h["rarity"]))
     assert len(out) == 21 and all(h["name"] and h["skills"] for h in out)
     strip("duong_gian", "run")
     story = json.loads((GAME / "Content/Data/meta/story.json").read_text("utf-8-sig"))["modes"][0]["chapters"]
-    chapters = [c["name"].split(" · ", 1)[1] for c in story]
+    chapters = [[c["name"].split(" · ", 1)[1], MAPS.get(c["location"], c["location"]), len(c["stages"]),
+                 c["stages"][-1]["name"].rpartition("Trùm: ")[2]] for c in story]
     assert len(chapters) == 36 and sum(len(c["stages"]) for c in story) == 365   # the page states both numbers
     (SITE / "data.js").write_text(f"const CAST = {json.dumps(out, ensure_ascii=False, indent=1)};\n"
-                                  f"const CHAPTERS = {json.dumps(chapters, ensure_ascii=False)};\n", "utf-8")
+                                  f"const CHAPTERS = {json.dumps(chapters, ensure_ascii=False)};\n"
+                                  f"const GHOSTS = {json.dumps(ghosts, ensure_ascii=False)};\n"
+                                  f"const ZONES = {(SITE / 'img/street/zones.json').read_text('utf-8')};\n", "utf-8")
 
 
 def fonts():
@@ -148,6 +260,6 @@ def video():
 
 
 if __name__ == "__main__":
-    steps = {f.__name__: f for f in (scenes, cast, fonts, video)}
+    steps = {f.__name__: f for f in (scenes, world, cast, fonts, video)}
     for name in sys.argv[3:] or steps:
         steps[name]()

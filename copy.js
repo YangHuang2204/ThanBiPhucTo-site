@@ -1,0 +1,76 @@
+// Hand-written text for the parts of the page that main.js fills. Facts come from the game's story notes and data.
+const ARCS = [
+  'Một giờ học ở Thất Trung kết thúc bằng tiếng gõ cửa. Dương Gian phải đi qua màn sương để ra ngoài.',
+  'Dương Gian cần một triệu. Công việc là nhốt một cái bóng không đầu vào hộp vàng.',
+  'Ngôi làng có một cỗ quan tài, và thứ nằm trong đó giết bất cứ ai đi một mình.',
+  'Câu lạc bộ ngầm dồn Nghiêm Lực tới bờ phục tô. Trong nhà cổ, chiếc tủ đỏ chịu giao dịch.',
+  'Đứa bé quỷ chạy khỏi Thất Trung đã lớn. Sương đen phủ cả thành phố Đại Xương.',
+  'Xe còn chạy thì quỷ trên xe còn nằm yên. Xe vừa tắt máy.',
+  'Tờ báo lột mặt người và sửa ký ức. Ngoài hành lang, một xác chết cầm dao đi theo dấu chân.',
+  'Thứ bị giam trong căn cứ đào tạo đã thoát. Học viên chỉ an toàn khi đứng sát nhau.',
+  'Thành phố ngả màu tro. Nhìn thấy người phụ nữ áo đỏ trong tranh là đã muộn.',
+  'Một hộp nhạc mang lời nguyền, một con dao chém vào bóng thì người ngã, và Phương Thế Minh.',
+  'Tiếng gõ cửa vang lên lần nữa, lần này ở Kobe.',
+  'Về quê ngủ một đêm. Giấc mơ bắt đầu lấn sang ban ngày, và con chó dữ chờ sẵn trong mơ.',
+  'Tòa bưu điện từ thời Dân Quốc gửi thư qua tay người sống. Không giờ đèn tắt.',
+  'Lá thư đỏ phải tới mộ số 78. Diệp Chân đứng chắn trên đường.',
+  'Phòng 301 có một bà lão và chiếc đĩa hát không được phép dừng.',
+  'Canh linh cữu bảy ngày. Mỗi ngày một quy tắc, sai một lần là đủ.',
+  'Tòa bưu điện cần người quản lý mới. Câu trả lời nằm trên tầng cao nhất.',
+  'Mặt hồ dâng lên nuốt thành phố. Một đội trưởng là không đủ.',
+  'Phố cổ không có tên trên bản đồ. Hà Ngân Nhi thử sức người mới tới.',
+  'Nhà họ Vương nuôi bốn con quỷ qua nhiều đời. Quả lắc đồng hồ bắt thời gian chạy lại.',
+  'Trương Tiện Quang muốn đưa mọi người vào sống trong tranh.',
+  'Các đội trưởng và phe Trương Tiện Quang gặp nhau lần cuối ở Đại Hán.',
+  'Vương San San mất tích trong dòng người chết đi không nghỉ qua thị trấn.',
+  'Đại Xương của ba năm trước hiện ra nguyên vẹn. Không điều gì trong đó đổi được.',
+  'Cầu thang nhà gỗ chỉ cho bước bậc chẵn.',
+  'Những Ngự Quỷ Giả nước ngoài liên minh thành Tổ Chức Quốc Vương. Bàn đàm phán vỡ.',
+  'U Linh Thuyền cập bờ Đại Hải. Xe Buýt Linh Dị ra chặn.',
+  'Tổng Bộ dùng tới phương án phản chế cuối cùng. Diệp Chân đi săn từng Quốc Vương.',
+  'Dương Gian và Diệp Chân lên boong đối mặt Thuyền Trưởng.',
+  'Từng đội trưởng ngã xuống. Vòng phong tỏa mỏng dần.',
+  'Quỷ Nhãn mở tới tầng thứ chín.',
+  'Những người mạnh nhất thời Dân Quốc để lại di sản, và món nợ của họ.',
+  'Trương Động, cỗ quan tài gỗ đỏ và một sức mạnh xóa sạch mọi thứ.',
+  'Trở lại thị trấn nơi mỗi tấm bia đều có tên sẵn.',
+  'Cánh cửa mở ra, và lệ quỷ bị đày xuống mười tám tầng.',
+  'Sáu mươi năm yên bình trôi qua. Một đêm, có người gọi tên Dương Tiễn.',
+];
+
+const PLACES = [
+  ['scene_that_trung', 'Hành lang trường học ban đêm, cánh cửa đỏ mở hé có dấu tay', 'Nghe thấy tiếng gõ cửa là đủ chết, kể cả nghe qua bản ghi âm.'],
+  ['scene_buu_dien', 'Tòa bưu điện thời Dân Quốc đè lên khu nhà xây dở', 'Nhận thư thì phải đưa. Xé thư, lệ quỷ tới ngay.'],
+  ['scene_co_trach', 'Cổ trạch treo vải tang, quan tài gỗ đỏ giữa nhà', 'Canh linh cữu bảy ngày. Đừng làm đổ bát cơm máu.'],
+  ['scene_quy_ho', 'Mặt hồ đêm, những bàn tay và khuôn mặt chìm dưới nước', 'Đừng chạm vào nước. Ai bị ngấm sẽ thối rữa rồi chết dần.'],
+];
+
+const LORE = {
+  quy_sai: 'Đè bẹp những con quỷ yếu thế hơn và giết kẻ đi lẻ. Cả đội đứng tụ lại thì tạm thời an toàn. Nguyên tác, chương 461.',
+  quy_doi: 'Nuốt lệ quỷ khác để lớn lên, sinh ra vô số Quỷ Anh và phủ sương đen ăn mòn cả chiến trường.',
+  trang_vien_chu: 'Một Quốc Vương, chủ Trang Viên Kinh Hoàng. Đứng xa gõ cây gậy khắc đầy mặt người xuống đất, mặt đất vỡ ra. Nguyên tác, chương 1412.',
+  hac_anh_quy: 'Lướt tới cắt gân. Ai trúng dao sẽ chậm lại.',
+  khoc_phan_quy: 'Tiếng khóc tang lan thành hình nón. Người nghe ra đòn yếu hẳn đi.',
+  nich_thi_quy: 'Để lại một vũng nước ăn mòn. Đứng trong đó, lớp phòng thủ tan dần.',
+  quy_ham_nhan: 'Điểm đúng tên người có công cao nhất đội, rồi khiến người đó đứng im.',
+  thi_no: 'Cào bằng cả hai tay, ôm chặt và không cho mục tiêu bước đi.',
+  ngu_quy_gia_tap_su: 'Người, chưa phải quỷ. Mang một cánh tay quỷ và đấm bật cả hàng trước.',
+  ho_ve_tong_bo: 'Lính gác Tổng Bộ, bắn đạn vàng và đạn tẩm quỷ hỏa.',
+  thu_ha_tieu_cuong: 'Đàn em câu lạc bộ Tiểu Cường. Dùng tấm áo liệm rách làm lá chắn cho đồng bọn.',
+};
+
+const STREET = {
+  baoquy: ['Xếp Hạng', 'Sạp báo rỉ mực đỏ. Bảng xếp hạng treo ở đây.'],
+  thattrung: ['Triệu Hồn', 'Tiệm vàng mã Tam Nguyên. Gọi nhân vật mới tại quầy hình nhân giấy.'],
+  thuongthong: ['Thượng Thông', 'Cao ốc công ty của Dương Gian: nhận nhiệm vụ, đọc thư, mở điều tra.'],
+  tttm: ['Dị Sự', 'Tấm gương soi sang thế giới khác, lối vào các ải lấy tài nguyên.'],
+  clb: ['Đấu Trường', 'Con dao bổ củi khổng lồ cắm giữa nền đá. Đưa đội hình ra so với đội khác.'],
+  nhaco: ['Quỷ Tủ', 'Chiếc tủ đỏ chịu giao dịch. Đổi đồ lấy đồ.'],
+  statue: ['Thức Tỉnh', 'Tượng vàng Dương Gian, nơi thức tỉnh thành Dương Tiễn.'],
+  caesar: ['Tháp Caesar', 'Khách sạn đèn đỏ tầng thượng. Leo từng tầng một.'],
+  buudien: ['Sự Kiện', 'Quầy Quỷ Bưu Điện, thư đen bay quanh đèn. Các sự kiện mở ở đây.'],
+  tongbo: ['Tổng Bộ', 'Phòng họp của các đội trưởng.'],
+  bus: ['Phiêu Lưu', 'Trạm Xe Buýt Linh Dị cuối phố. Lên xe để vào cốt truyện.'],
+};
+
+const ARENAS = [['school', 'Sân Thất Trung'], ['village', 'Hoàng Cương Thôn'], ['temple', 'Đấu Trường']];
