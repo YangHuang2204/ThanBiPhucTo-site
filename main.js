@@ -1,4 +1,3 @@
-// The one place to change when the game file moves.
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const vars = (e, v) => { for (const k in v) e.style.setProperty(`--${k}`, v[k]); return e; };
