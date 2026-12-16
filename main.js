@@ -8,6 +8,19 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // runs fn once, shortly before the element scrolls into view
 const near = (e, fn) => new IntersectionObserver((hits, io) => { if (hits.some(h => h.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: '700px 0px' }).observe(e);
 const press = (buttons, on) => buttons.forEach(b => b.setAttribute('aria-pressed', on(b)));
+const playSvg = () => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const p = document.createElementNS(ns, 'path');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', 'M7 4v16l13-8z');
+  svg.append(p);
+  return svg;
+};
 
 
 // a new picture soaks in over the old one through the ink mask
@@ -88,7 +101,11 @@ function show(h) {
   $('#c-rarity').className = h.rarity;
   $('#c-role').textContent = h.role.join(', ');
   press($$('#roster button'), b => b.dataset.id === h.id);
-  $('#moves').replaceChildren(...h.skills.map(s => el('button', { type: 'button', onclick: () => star && act(star, rival, s) }, el('strong', { textContent: s[0] }), el('span', { textContent: s[1] }))));
+  const moveBtns = h.skills.map(s => {
+    const b = el('button', { type: 'button', onclick() { press(moveBtns, x => x === b); star && act(star, rival, s); } }, el('strong', {}, playSvg(), s[0]), el('span', { textContent: s[1] }));
+    return b;
+  });
+  $('#moves').replaceChildren(...moveBtns);
   if (!star) return;
   stage.classList.remove('ult');
   star.become(h);
@@ -107,17 +124,29 @@ near(stage, () => {
   const h = hero($('#roster [aria-pressed=true]').dataset.id);
   star = new Unit(stage, h, 30, 7);
   rival = new Unit(stage, GHOSTS[0], 68, 7, -1);
-  new IntersectionObserver((hits, io) => { if (hits[0].isIntersecting) { io.disconnect(); act(star, rival, star.data.skills.at(-1)); } }, { threshold: .7 }).observe(stage);
+  new IntersectionObserver((hits, io) => {
+    if (hits[0].isIntersecting) {
+      io.disconnect();
+      const btns = $$('#moves button');
+      press(btns, b => b === btns.at(-1));
+      act(star, rival, star.data.skills.at(-1));
+    }
+  }, { threshold: .7 }).observe(stage);
 });
 
 // ---- places ----
 const tabs = $$('.place-tabs button');
+let placeAnim;
 function place(i) {
   tabs.forEach((t, n) => { t.setAttribute('aria-selected', n === i); t.tabIndex = n === i ? 0 : -1; });
-  const [img, alt, rule] = PLACES[i];
+  const [img, alt, text] = PLACES[i], rule = $('#place-rule');
   soak($('#place-art'), `img/scene/${img}.webp`, alt);
-  $('#place-rule').textContent = rule;
-  $('#place-rule').setAttribute('aria-labelledby', tabs[i].id);
+  rule.textContent = text;
+  rule.setAttribute('aria-labelledby', tabs[i].id);
+  if (!calm) {
+    placeAnim?.cancel();
+    placeAnim = rule.animate([{ opacity: .4, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  }
 }
 // arrow keys move along a row of buttons and pick the next one
 const arrows = (buttons, pick) => buttons.forEach((b, i) => {
@@ -133,18 +162,50 @@ const arrows = (buttons, pick) => buttons.forEach((b, i) => {
 arrows(tabs, place);
 
 // ---- 36 chapters ----
-const list = $('#chapters');
-list.append(...CHAPTERS.map(([name]) => el('li', {}, el('button', { type: 'button', textContent: name }))));
+const list = $('#chapters'), actsBox = $('#atlas-acts');
+const actBtns = ATLAS_ACTS.map(a => {
+  const b = el('button', { type: 'button' }, el('small', { textContent: `${a.label} · ${a.range}` }), el('strong', { textContent: a.title }));
+  b.dataset.act = a.id;
+  return b;
+});
+actsBox.append(...actBtns);
+arrows(actBtns, i => chapter(ATLAS_ACTS[i].start));
+CHAPTERS.forEach(([name], i) => {
+  const act = ATLAS_ACTS.find(a => a.start === i);
+  if (act && i > 0) list.append(el('li', { className: 'act-sep', ariaHidden: 'true', textContent: `${act.label} · ${act.title}` }));
+  list.append(el('li', { className: 'ch-item' }, el('button', { type: 'button', textContent: name })));
+});
 const stops = $$('#chapters button');
+let currentChapter = 0, atlasReady = false, nowAnim;
 function chapter(i) {
+  i = (i + CHAPTERS.length) % CHAPTERS.length;
+  currentChapter = i;
   const [name, map, count, boss] = CHAPTERS[i], li = stops[i].parentNode;
+  const act = ATLAS_ACTS.find(a => i >= a.start && i <= a.end);
+  const num = String(i + 1).padStart(2, '0');
+  press(actBtns, b => b.dataset.act === act.id);
   press(stops, b => b === stops[i]);
   soak($('#atlas-map'), `img/map/${map}.webp`, `Bản đồ chương ${i + 1}, ${name}`);
+  $('#a-code').textContent = `Hồ sơ ${num} / 36`;
+  $('#a-counter').textContent = `${num} / 36`;
+  $('#a-grade').hidden = !S_GRADE_CHAPTERS.has(i);
+  $('#a-act').textContent = `${act.label} · ${act.title}`;
   $('#a-name').textContent = name;
   $('#a-text').textContent = ARCS[i];
-  $('#a-meta').textContent = `${count} ải${boss ? `. Trùm cuối: ${boss}` : ''}`;
-  list.scrollTo({ top: li.offsetTop - list.clientHeight / 2, left: li.offsetLeft - list.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' });
+  $('#a-meta').textContent = `${count} ải${boss ? ` · Đối mặt: ${boss}` : ''}`;
+  if (!calm && atlasReady) {
+    nowAnim?.cancel();
+    nowAnim = $('.atlas-now').animate([{ opacity: .45, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  }
+  atlasReady = true;
+  list.scrollTo({
+    top: li.offsetTop - list.clientHeight / 2 + li.offsetHeight / 2,
+    left: li.offsetLeft - list.clientWidth / 2 + li.offsetWidth / 2,
+    behavior: calm ? 'auto' : 'smooth',
+  });
 }
+$('#a-prev').onclick = () => chapter(currentChapter - 1);
+$('#a-next').onclick = () => chapter(currentChapter + 1);
 arrows(stops, chapter);
 near($('.atlas'), () => chapter(0));
 
@@ -206,7 +267,11 @@ function haunt(i) {
   $('#g-text').textContent = LORE[g.id];
   beast.become(g);
   if (!calm) beast.node.animate([{ opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 700, easing: 'ease-out' });
-  $('#g-moves').replaceChildren(...g.skills.map(s => el('button', { type: 'button', textContent: s[0], onclick: () => act(beast, { x: beast.x - size(lair) * .42, y: beast.y }, s) })));
+  const gMoveBtns = g.skills.map(s => {
+    const b = el('button', { type: 'button', onclick() { press(gMoveBtns, x => x === b); act(beast, { x: beast.x - size(lair) * .42, y: beast.y }, s); } }, playSvg(), s[0]);
+    return b;
+  });
+  $('#g-moves').replaceChildren(...gMoveBtns);
 }
 arrows(parade, haunt);
 near(lair, () => {
@@ -218,8 +283,9 @@ near(lair, () => {
 // ---- the street ----
 const street = $('#street');
 near(street, () => {
-  const lane = street.firstElementChild, spots = Object.entries(ZONES).map(([id, [x, y, w, h]]) => {
+  const lane = street.firstElementChild, prevBtn = $('#street-prev'), nextBtn = $('#street-next'), spots = Object.entries(ZONES).map(([id, [x, y, w, h]]) => {
     const b = el('button', { type: 'button' }, el('img', { src: `img/street/${id}.webp`, alt: '', draggable: false }), el('span', { textContent: STREET[id][0] }));
+    b.dataset.zone = id;
     Object.assign(b.style, { left: `${x / 32.4}%`, top: `${y / 10.8}%`, width: `${w / 32.4}%`, height: `${h / 10.8}%` });
     b.onclick = () => {
       press(spots, s => s === b);
@@ -230,9 +296,23 @@ near(street, () => {
   const layer = n => el('img', { src: `img/street/${n}.webp`, alt: '', draggable: false, className: n });
   lane.append(layer('bg'), layer('clouds'), ...spots, layer('branch_l'), layer('branch_r'));
   press(spots, b => b === spots.at(-1));
-  const slide = () => vars(lane, { x: street.scrollLeft / Math.max(1, street.scrollWidth - street.clientWidth) });
+  const slide = () => {
+    const max = Math.max(1, street.scrollWidth - street.clientWidth);
+    vars(lane, { x: street.scrollLeft / max });
+    prevBtn.disabled = street.scrollLeft <= 4;
+    nextBtn.disabled = street.scrollLeft >= max - 4;
+  };
   street.onscroll = slide;
+  addEventListener('resize', slide);
   street.scrollLeft = 1e5; slide();
+  prevBtn.onclick = () => street.scrollBy({ left: -420, behavior: calm ? 'auto' : 'smooth' });
+  nextBtn.onclick = () => street.scrollBy({ left: 420, behavior: calm ? 'auto' : 'smooth' });
+  street.onkeydown = e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    street.scrollBy({ left: step * 280, behavior: calm ? 'auto' : 'smooth' });
+  };
   // mouse drag; touch already scrolls by itself
   let from = null;
   street.onpointerdown = e => { if (e.pointerType === 'mouse') from = e.clientX + street.scrollLeft; };
@@ -257,7 +337,12 @@ const law = $('#law');
 law.ariaLabel = law.textContent;
 law.replaceChildren(...law.textContent.split(' ').flatMap((w, i) => [vars(el('span', { textContent: w, ariaHidden: true }), { i }), ' ']));
 if (!calm) {
-  const passing = $$('[data-p]'), reels = $$('[data-reel]').map(e => ({ e, li: [...e.querySelectorAll('li')] }));
+  const passing = $$('[data-p]'), reels = $$('[data-reel]').map(e => {
+    const li = [...e.querySelectorAll('li')], dots = li.map(() => el('i'));
+    const num = el('span', { className: 'reel-num', textContent: `01 / ${String(li.length).padStart(2, '0')}` });
+    e.append(el('div', { className: 'reel-steps', ariaHidden: 'true' }, num, ...dots));
+    return { e, li, num, dots, last: -1 };
+  });
   let due = false;
   const tick = () => {
     due = false;
@@ -266,7 +351,8 @@ if (!calm) {
       const r = e.getBoundingClientRect();
       if (r.bottom > -vh && r.top < vh * 2) vars(e, { p: clamp((vh - r.top) / (vh + r.height)).toFixed(4) });
     }
-    for (const { e, li } of reels) {
+    for (const reel of reels) {
+      const { e, li, num, dots } = reel;
       const r = e.getBoundingClientRect();
       if (r.bottom < -vh || r.top > vh * 2) continue;
       const t = clamp(-r.top / (r.height - vh)) * (li.length - .4);
@@ -276,6 +362,12 @@ if (!calm) {
         x.classList.toggle('full', f === 23);
         x.classList.toggle('on', t >= i - .15 && (i === li.length - 1 || t < i + .85));
       });
+      const active = clamp(Math.floor(t + .15), 0, li.length - 1);
+      if (reel.last !== active) {
+        reel.last = active;
+        num.textContent = `${String(active + 1).padStart(2, '0')} / ${String(li.length).padStart(2, '0')}`;
+        dots.forEach((d, idx) => d.classList.toggle('on', idx === active));
+      }
     }
   };
   const ask = () => { if (!due) { due = true; requestAnimationFrame(tick); } };
@@ -306,4 +398,4 @@ spy();
 
 const video = $('video');
 $('#play').onclick = () => { video.play(); video.focus(); };
-video.onplay = () => $('#play')?.remove();
+video.onplay = () => { $('.fight-video').classList.add('playing'); $('#play')?.remove(); };
