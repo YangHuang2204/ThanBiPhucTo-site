@@ -1,5 +1,4 @@
 // The one place to change when the game file moves.
-const APK = 'https://github.com/YangHuang2204/ThanBiPhucTo-site/releases/latest/download/ThanBiPhucTo.apk';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const vars = (e, v) => { for (const k in v) e.style.setProperty(`--${k}`, v[k]); return e; };
@@ -11,7 +10,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const near = (e, fn) => new IntersectionObserver((hits, io) => { if (hits.some(h => h.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: '700px 0px' }).observe(e);
 const press = (buttons, on) => buttons.forEach(b => b.setAttribute('aria-pressed', on(b)));
 
-$$('[data-apk]').forEach(a => { a.href = APK; });
 
 // a new picture soaks in over the old one through the ink mask
 function soak(box, src, alt = '') {
