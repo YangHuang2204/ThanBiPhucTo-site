@@ -117,7 +117,7 @@ const face = (h, onclick) => {
   return b;
 };
 for (const rarity of ['UR', 'SSR', 'SR', 'R'])
-  $('#roster').append(el('div', { className: 'row' }, el('b', { className: rarity, textContent: rarity }), ...CAST.filter(h => h.rarity === rarity).map(h => face(h, () => show(h)))));
+  $('#roster').append(el('div', { className: 'row' }, el('b', { className: rarity, textContent: rarity }), el('div', { className: 'row-list' }, ...CAST.filter(h => h.rarity === rarity).map(h => face(h, () => show(h))))));
 const hero = id => CAST.find(h => h.id === id);
 show(hero('duong_gian'));
 near(stage, () => {
@@ -283,19 +283,33 @@ near(lair, () => {
 // ---- the street ----
 const street = $('#street');
 near(street, () => {
-  const lane = street.firstElementChild, prevBtn = $('#street-prev'), nextBtn = $('#street-next'), spots = Object.entries(ZONES).map(([id, [x, y, w, h]]) => {
+  const lane = street.firstElementChild, prevBtn = $('#street-prev'), nextBtn = $('#street-next'), chipsBox = $('#street-chips');
+  const entries = Object.entries(ZONES), chips = [];
+  const selectZone = (id, b, x, w, scrollTo = false) => {
+    press(spots, s => s === b);
+    press(chips, c => c.dataset.zone === id);
+    $('#street-text').replaceChildren(el('strong', { textContent: STREET[id][0] }), ` ${STREET[id][1]}`);
+    if (scrollTo) {
+      const targetX = (x + w / 2) / 3240 * lane.clientWidth - street.clientWidth / 2;
+      street.scrollTo({ left: Math.max(0, targetX), behavior: calm ? 'auto' : 'smooth' });
+    }
+  };
+  const spots = entries.map(([id, [x, y, w, h]]) => {
     const b = el('button', { type: 'button' }, el('img', { src: `img/street/${id}.webp`, alt: '', draggable: false }), el('span', { textContent: STREET[id][0] }));
     b.dataset.zone = id;
     Object.assign(b.style, { left: `${x / 32.4}%`, top: `${y / 10.8}%`, width: `${w / 32.4}%`, height: `${h / 10.8}%` });
-    b.onclick = () => {
-      press(spots, s => s === b);
-      $('#street-text').replaceChildren(el('strong', { textContent: STREET[id][0] }), ` ${STREET[id][1]}`);
-    };
+    b.onclick = () => selectZone(id, b, x, w, false);
+    const chip = el('button', { type: 'button', textContent: STREET[id][0] });
+    chip.dataset.zone = id;
+    chip.onclick = () => selectZone(id, b, x, w, true);
+    chips.push(chip);
     return b;
   });
+  chipsBox.append(...chips);
   const layer = n => el('img', { src: `img/street/${n}.webp`, alt: '', draggable: false, className: n });
   lane.append(layer('bg'), layer('clouds'), ...spots, layer('branch_l'), layer('branch_r'));
   press(spots, b => b === spots.at(-1));
+  press(chips, c => c === chips.at(-1));
   const slide = () => {
     const max = Math.max(1, street.scrollWidth - street.clientWidth);
     vars(lane, { x: street.scrollLeft / max });
@@ -397,5 +411,6 @@ addEventListener('scroll', spy, { passive: true });
 spy();
 
 const video = $('video');
-$('#play').onclick = () => { video.play(); video.focus(); };
-video.onplay = () => { $('.fight-video').classList.add('playing'); $('#play')?.remove(); };
+video.controls = false;
+$('#play').onclick = () => { video.controls = true; video.play(); video.focus(); };
+video.onplay = () => { video.controls = true; $('.fight-video').classList.add('playing'); $('#play')?.remove(); };
