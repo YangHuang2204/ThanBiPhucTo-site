@@ -252,11 +252,16 @@ def fonts():
 
 
 def video():
-    src = GAME / "Saved/Showcase/TBPT_Gameplay_Trailer_60s_1080p60.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=1280:-2,fps=30", "-c:v", "libx264", "-preset",
-                    "slow", "-crf", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
-                    str(SITE / "video/trailer.mp4")], check=True)
-    webp(Image.open(GAME / "Docs/Screenshots/i888/after_painting_10s.jpg").convert("RGB"), "video/poster.webp", 80)
+    clips = (
+        ("intro", GAME / "Content/Movies/Intro_Opening.mp4", "5"),
+        ("combat", GAME / "Saved/Showcase/raw/S05_combat_core.mp4", "12"),
+    )
+    for name, src, poster_at in clips:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=1280:-2,fps=30", "-c:v", "libx264", "-preset",
+                        "slow", "-crf", "25", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                        str(SITE / f"video/{name}.mp4")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", poster_at, "-i", str(src), "-frames:v", "1", "-vf", "scale=1280:-2",
+                        "-c:v", "libwebp", "-quality", "82", str(SITE / f"video/poster_{name}.webp")], check=True)
 
 
 if __name__ == "__main__":

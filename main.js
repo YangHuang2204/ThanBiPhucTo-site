@@ -410,7 +410,15 @@ const spy = () => {
 addEventListener('scroll', spy, { passive: true });
 spy();
 
-const video = $('video');
-video.controls = false;
-$('#play').onclick = () => { video.controls = true; video.play(); video.focus(); };
-video.onplay = () => { video.controls = true; $('.fight-video').classList.add('playing'); $('#play')?.remove(); };
+const videos = $$('.fight-video video');
+videos.forEach(video => {
+  const box = video.closest('.fight-video'), btn = box.querySelector('.video-play');
+  video.controls = false;
+  if (btn) btn.onclick = () => { video.controls = true; video.play(); video.focus(); };
+  video.onplay = () => {
+    videos.forEach(other => { if (other !== video && !other.paused) other.pause(); });
+    video.controls = true;
+    box.classList.add('playing');
+    btn?.remove();
+  };
+});
